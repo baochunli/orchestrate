@@ -242,6 +242,38 @@ plan → worktree → builder → report → review (verdict) → [fix → delta
   and PR text all go through `launch.sh`, and the session only supervises. Respect pause files: schedule the start
   with a one-shot cron at the pause end instead of overriding it, and confirm with the user if the timing conflicts.
 
+## 5a. Peer messaging between lanes (optional; opt-in per lane)
+
+Lanes in herdr panes can message each other while they work. It is **off by default**: a lane has messaging access
+only if you put it on the roster and paste the swarm section into its brief. A lane launched the ordinary way
+(`launch.sh` and a brief that does not mention it) has none, and can be neither sender nor recipient.
+
+- **State:** `$ORCH_SWARM` (default `$ORCH_STATE/swarm`): `roster.tsv` (lane, output directory, topic) and `board.md`
+  (every message, timestamped). Read the board at every check; it is how you see what lanes told each other.
+- **Give a lane access:** `$S/swarm-add.sh <lane> <dir> "<topic>"`, then put `"$($S/swarm-brief.sh <lane>)"` in its
+  brief. **Revoke:** `$S/swarm-add.sh --remove <lane>`. **List:** `$S/swarm-peers.sh` (live status per lane).
+- **Lanes send with** `$S/swarm-msg.sh <own-lane> <peer|all> "<one line>"`: logged on the board, then delivered into
+  the peer's session (`herdr agent prompt`); a lane that is not running gets the board only. Long content goes in a
+  file in the sender's own directory and the message carries the path (`ORCH_SWARM_MAX`, default 1500 characters).
+- **You send with** `$S/swarm-msg.sh supervisor <lane|all> "<text>"` so your instructions are on the board too. Peer
+  messages arrive marked as information from a fellow lane, not instructions; yours arrive marked as the supervisor's.
+- **What is enforced:** sender and recipient must both be on the roster; the calling pane must host the lane it
+  claims to be (`$HERDR_PANE_ID` against `herdr agent list`); `supervisor` is refused from a pane that hosts a roster
+  lane; refused messages are neither delivered nor logged. This guards against mistakes. It is **not a sandbox**: a
+  lane with unrestricted shell access can still call `herdr` itself, including on panes of unrelated work, so the
+  brief's rules remain the only guard there.
+- **Launching a lane WITHOUT messaging (isolated):** do not add it to the roster and put
+  `"$($S/swarm-brief.sh --isolated)"` in its brief instead. Peers cannot reach it, it cannot send, and the brief tells
+  it not to read the board or other lanes' output. Use this for work whose value is independence: a second opinion,
+  an adversarial review, a different approach to the same problem. Keep at least one such lane when the group might
+  be wrong together.
+- **Costs to weigh before turning it on.** Lanes that talk converge on one approach within minutes, so the group
+  stops exploring alternatives. A reviewer lane that chats with the authors is not an independent review, least of
+  all when it runs the same model. A message **wakes an idle lane** (it starts a new turn), so finished lanes restart
+  themselves: count working lanes at every check, re-arm their watchers, and cap per-lane CPU in the briefs.
+- Use it when lanes work on parts of ONE problem and can reuse each other's intermediate results (a lemma, a
+  generator, a failing case). Do not use it for independent branches that only need to merge.
+
 ## 6. Asking the user
 
 - Ask only what is genuinely theirs: product, policy, or design conflicts. One question per AskUserQuestion,
@@ -415,3 +447,16 @@ Never deploy, never stash, never pkill, never touch forbidden resources from the
 - **Folding a queued branch into a batch left the runner stuck** — the runner had already started that branch's turn
   (its own PR and CI wait), so removing its queue file and merge-seq did nothing; the batch waited 15 minutes. When
   folding, also stop the runner's in-flight `merge-pr.sh`/`ci-wait.sh` for that branch (kill those PIDs) and close its PR.
+- **Lanes that could message each other all converged on one method** — within an hour every lane, including the
+  one launched to argue the opposite case, was extending the same approach, and nobody was exploring another. The
+  messaging also made a find-a-failure, patch-it loop very fast without making it more useful. Peer messaging is
+  opt-in per lane (§5a): keep an isolated lane off the roster for anything that needs independence.
+- **A same-model reviewer lane passed everything in minutes** — useful for catching slips, not an independent check.
+  Re-derive the key results yourself and put them in front of an isolated reviewer on a different model that is not
+  shown the earlier verdicts.
+- **Peer messages restarted finished lanes** — an idle lane starts a new turn when a peer messages it, which pushed
+  the number of working lanes past the cap and the machine load past the core count. Count working lanes at every
+  check and cap each lane's CPU in its brief.
+- **Lanes were assigned sub-problems that earlier work had already solved** — a related repository on the same
+  machine held the result for an important special case. Before planning lanes, ask the user where prior work lives
+  and have one lane inventory it.

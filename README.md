@@ -34,10 +34,13 @@ scripts/                      merge train and lane tooling (see below)
   orch-env.sh  run-pipe.sh  merge-seq.sh  merge-queue.sh  train.sh  merge-pr.sh  ci-wait.sh  ci-wait-core.sh  ci-infra.sh  wait-merged.sh
   merge-queue-len.sh  launch.sh  pipeline.sh  review-chain.sh  wait-lanes.sh  lane-busy.sh
   watch-all.sh  cleanup-merged.sh
+  swarm-add.sh  swarm-msg.sh  swarm-peers.sh  swarm-brief.sh  swarm-env.sh   (optional peer messaging between lanes)
 templates/                    briefs and prompts to copy and fill
   brief-common.md  brief-port.md  review-prompt.md  delta-review-prompt.md
   resolver-prompt.md  stale-test-fixer-prompt.md  pr-text-prompt.md  project-config.example.md
+  brief-swarm.md  brief-isolated.md
 tests/                        local merge-train tests (bare origin + fake gh): tests/queue-test.sh
+                              peer-messaging tests (fake herdr): tests/swarm-test.sh
 ```
 
 # Scripts for the orchestrating agent
@@ -62,6 +65,10 @@ Run them from anywhere inside the repo, or set `ORCH_REPO`.
 | `lane-busy.sh <lane>` | Exit 0 while an external lane is working. |
 | `watch-all.sh` | Supplementary event watcher (run in background; restart after each exit). |
 | `cleanup-merged.sh <wt> <stem>` | Post-merge cleanup of idle workspaces and merged scratch worktrees. |
+| `swarm-add.sh <lane> <dir> "<topic>"` | Opt a lane into peer messaging (roster); `--remove <lane>` revokes, `--list` prints. Lanes not on the roster have no messaging access. |
+| `swarm-msg.sh <from> <to\|all> "<text>"` | Message a peer lane: logged on the board, delivered into its herdr session. Checks roster membership and that the calling pane is the sender. `supervisor` as sender for the orchestrating session. |
+| `swarm-peers.sh` | List roster lanes with live status, output directory and topic. |
+| `swarm-brief.sh <lane>\|--isolated` | Print the brief section that grants messaging to a lane, or the one for a lane that must work without it. |
 
 `launch.sh` is single-stage: it starts ONE external lane and stops. `pipeline.sh` chains build, review, PR text and
 merge (`review-chain.sh` is its second half; run it alone for a branch that is already built). Both need the herdr CLI.
