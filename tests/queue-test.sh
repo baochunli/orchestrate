@@ -12,7 +12,7 @@ setup() {
   mkdir -p "$T/bin" "$T/gh"
   printf '#!/bin/sh\nexec python3 -I %s "$@"\n' "$HERE/fake-gh.py" > "$T/bin/gh"
   printf '#!/bin/sh\necho %s\n' "'{\"result\":{\"agents\":[]}}'" > "$T/bin/herdr"; chmod +x "$T/bin/gh" "$T/bin/herdr"
-  export PATH="$T/bin:$PATH" FAKE_GH=$T/gh FAKE_BARE=$T/origin.git
+  export ORCH_MUX=herdr PATH="$T/bin:$PATH" FAKE_GH=$T/gh FAKE_BARE=$T/origin.git
   export ORCH_REPO=$T/app ORCH_STATE=$T/state ORCH_WT_PREFIX=$T/app- ORCH_POLL=1 ORCH_CI_SLEEP=1 ORCH_CI_GATE=on
   unset FAKE_TURN_LABEL FAKE_LABEL_DELAY FAKE_UNGATED ORCH_TURN_LABEL ORCH_REQUIRED_CHECK ORCH_INFRA_RERUNS ORCH_INFRA_BACKOFF ORCH_CI_RUNS_BEFORE ORCH_LOCAL_GATES ORCH_POST_MERGE ORCH_RUN ORCH_PR ORCH_LOGS ORCH_PIPES ORCH_BRIEFS ORCH_REPORTS ORCH_REVIEWS ORCH_PLANS ORCH_ARTIFACTS ORCH_SKILL_DIR
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@x GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@x

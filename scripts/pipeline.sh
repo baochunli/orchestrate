@@ -9,6 +9,7 @@
 # Failures print "CHAIN FAIL <stem>: <reason>". Dependencies are waited on by PR merged state, never by refs.
 set -u
 . "$(dirname "$0")/orch-env.sh"
+. "$(dirname "$0")/mux.sh"
 br=$1; deps=${2:--}; mode=${3:-quick}; stem=${br//-/}; wt=$ORCH_WT_PREFIX$stem; S=$ORCH_STATE; LP=${ORCH_LANE_PREFIX:-orch}
 BM=${BUILD_MODEL:-${ORCH_MODEL:-}}; BE=${BUILD_EFFORT:-${ORCH_EFFORT:-high}}
 [ -n "$BM" ] || { echo "CHAIN FAIL $stem: set BUILD_MODEL (or ORCH_MODEL)"; exit 1; }
@@ -31,7 +32,8 @@ for i in 1 2 3 4 5 6; do [ -d "$wt" ] && break
 [ -e "$ORCH_REPORTS/$br.md" ] && mv "$ORCH_REPORTS/$br.md" "$ORCH_REPORTS/$br.md.stale-$(date +%s)"
 lane="$LP-$stem-build"
 MODEL=$BM "$ORCH_SKILL_DIR/launch.sh" "$lane" "$wt" "$BE" "Read $ORCH_BRIEFS/$br.md and follow it exactly. Write your report to $ORCH_REPORTS/$br.md. ${BUILD_EXTRA:-}" >/dev/null
-sleep 30; herdr agent get "$lane" 2>/dev/null | grep -q agent_status || { echo "CHAIN FAIL $stem: build lane not registered"; exit 1; }
-until ! herdr agent get "$lane" 2>/dev/null | grep -qE '"agent_status":"(working|unknown)"'; do "$ORCH_SKILL_DIR/wait-lanes.sh" "$lane" >/dev/null; done
-[ -s "$ORCH_REPORTS/$br.md" ] || { echo "CHAIN FAIL $stem: no report ($(herdr agent get "$lane" | grep -o '"agent_status":"[a-z]*"'))"; exit 1; }
+sleep 30; lane_exists "$lane" || { echo "CHAIN FAIL $stem: build lane not registered"; exit 1; }
+busy() { case "$(lane_status "$1")" in working|unknown) true ;; *) lane_working "$1" ;; esac; }
+until ! busy "$lane"; do "$ORCH_SKILL_DIR/wait-lanes.sh" "$lane" >/dev/null; done
+[ -s "$ORCH_REPORTS/$br.md" ] || { echo "CHAIN FAIL $stem: no report (lane status: $(lane_status "$lane"))"; exit 1; }
 exec "$ORCH_SKILL_DIR/review-chain.sh" "$stem" "$br" "$mode"

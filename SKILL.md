@@ -204,9 +204,28 @@ plan → worktree → builder → report → review (verdict) → [fix → delta
 
 ## 5. External lanes
 
+- **Terminal host: Rex first, herdr as fallback.** `scripts/mux.sh` picks the multiplexer once per script: Rex when
+  the `rex` CLI is installed and its server answers (`rex whoami`), else herdr, as before; `ORCH_MUX=rex|herdr`
+  forces one. Every lane script (`launch.sh`, `wait-lanes.sh`, `lane-busy.sh`, `watch-pane.sh`, `pipeline.sh`,
+  `review-chain.sh`, `cleanup-merged.sh`, the swarm scripts) goes through its `lane_*` functions (`lane_status`,
+  `lane_read`, `lane_prompt`, `lane_key`, `lane_close`, `lane_list`).
+  - **Rex lanes** open as unfocused tabs labelled with the lane name in `$ORCH_REX_SESSION`, else the supervisor's
+    session (`$REX_BLOCK`), else a session `orch-<repo>`. They are registered in `$ORCH_RUN/lanes/<lane>` (block,
+    session, kind, worktree). The prompt goes in as the CLI's initial-prompt argument, so nothing is left queued.
+  - Rex starts the CLI directly, without shell aliases, so `launch.sh` passes the unattended flags itself (codex:
+    `--sandbox=danger-full-access --ask-for-approval=never --search`; agy: `--mode auto
+    --dangerously-skip-permissions`; muse: `--yolo`). A lane that stops on an approval prompt was launched without
+    them: fix the flags and relaunch.
+  - Rex has no agent status, so a Rex lane's status comes from its screen: `working` while the footer shows "esc to
+    interrupt" / "esc to cancel" (`ORCH_WORKING_RE`), `blocked` on a question or approval prompt
+    (`ORCH_QUESTION_RE`), `done` once the tab closed, else `idle`. Read a lane with `rex capture -b <block> --trim`
+    (block in `$ORCH_RUN/lanes/<lane>`); `watch-pane.sh <lane>` takes the lane name.
+  - The herdr notes below (`herdr agent prompt`, `pane send-keys`, `pane read`) apply to herdr lanes; for Rex lanes
+    use `lane_prompt` / `lane_key` from `mux.sh`, or `rex send` + `rex send-key -b <block> enter`.
+  - The tests (`tests/*.sh`) pin `ORCH_MUX=herdr` because they use a fake herdr.
 - `MODEL=<model> KIND=<muse|codex> $S/launch.sh <lane> <worktree> <effort> "<prompt>"` starts ONE lane and stops.
   `pipeline.sh` (build, review, PR text, merge) and `review-chain.sh` chain lanes; `wait-lanes.sh <lane>...` waits on
-  herdr status and re-prompts lanes stopped by a capacity error. Set `BUILD_MODEL`, `REVIEW_MODEL`, `PRTEXT_MODEL` (+
+  the lane status (Rex or herdr) and re-prompts lanes stopped by a capacity error. Set `BUILD_MODEL`, `REVIEW_MODEL`, `PRTEXT_MODEL` (+
   `*_EFFORT`), falling back to `ORCH_MODEL`/`ORCH_EFFORT` in `$ORCH_STATE/env.sh`. Review and PR-text prompts come from
   `templates/review-prompt.md` and `pr-text-prompt.md` (tokens filled by the script; project rules via `BUILD_EXTRA`,
   `REVIEW_EXTRA`, `PRTEXT_EXTRA`).

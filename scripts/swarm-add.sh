@@ -4,7 +4,7 @@
 #        swarm-add.sh --list                    print the roster
 # SUPERVISOR ONLY. Peer messaging is opt-in: a lane that is not on the roster has no messaging access, so a lane
 # launched without this call (and without the swarm brief) stays isolated. <dir> is the lane's own output directory,
-# shown to its peers; <topic> is one line on what it works on. Lane names are herdr agent names.
+# shown to its peers; <topic> is one line on what it works on. Lane names are launch.sh lane names (Rex tab labels or herdr agent names).
 . "$(dirname "$0")/swarm-env.sh"
 drop() { awk -F'\t' -v n="$1" '$1 != n' "$SWARM_ROSTER" > "$SWARM_ROSTER.tmp" && mv "$SWARM_ROSTER.tmp" "$SWARM_ROSTER"; }
 case "${1:-}" in

@@ -16,7 +16,8 @@ exit 1
 FAKE
 chmod +x "$T/bin/herdr"
 export PATH="$T/bin:$PATH" ORCH_REPO=$T/app ORCH_STATE=$T/state
-unset ORCH_SWARM ORCH_SWARM_MAX ORCH_SWARM_UNVERIFIED HERDR_PANE_ID
+unset ORCH_SWARM ORCH_SWARM_MAX ORCH_SWARM_UNVERIFIED HERDR_PANE_ID REX_BLOCK ORCH_REX_SESSION
+export ORCH_MUX=herdr  # the fake herdr; Rex auto-detection would otherwise win on a machine with Rex
 agents() { # agents name,pane,status ...
   python3 -c 'import json,sys; print(json.dumps({"result":{"agents":[dict(zip(("name","pane_id","agent_status"),a.split(","))) for a in sys.argv[1:]]+[{"agent":"claude","pane_id":"w0:p1","agent_status":"working"}]}}))' "$@" > "$T/agents.json"
 }

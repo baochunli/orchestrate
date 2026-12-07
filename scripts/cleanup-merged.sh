@@ -1,8 +1,12 @@
 #!/bin/bash
-# usage: cleanup-merged.sh <worktree-path> <stem> — after a merge: close idle herdr workspaces whose agents ran in the
-# worktree (if herdr is installed), remove merged detached /tmp worktrees whose path contains the stem, prune worktrees.
+# usage: cleanup-merged.sh <worktree-path> <stem> — after a merge: close idle lanes (Rex tabs or herdr workspaces,
+# see mux.sh) whose agents ran in the worktree, remove merged detached /tmp worktrees whose path contains the stem, prune worktrees.
 . "$(dirname "$0")/orch-env.sh"
+. "$(dirname "$0")/mux.sh"
 wt=$1; stem=$2
+if [ "$(orch_mux)" = rex ]; then
+  lane_list | awk -F'\t' -v w="$wt" '$4==w && $3!="working" {print $1}' | while read -r n; do lane_close "$n"; done
+fi
 if command -v herdr >/dev/null; then
   herdr agent list 2>/dev/null | python3 -c '
 import json,sys

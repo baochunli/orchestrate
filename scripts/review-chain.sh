@@ -24,8 +24,9 @@ R=${ROUND:-1}; T=; [ "$R" -gt 1 ] && T=-r$R
 brief=$ORCH_BRIEFS/$br.md; report=$ORCH_REPORTS/$br.md; v1=$ORCH_REVIEWS/$stem-review$R.md; v2=$ORCH_REVIEWS/$stem-review$R-b.md; prf=$ORCH_PR/$stem.txt
 sha=$(git -C "$wt" rev-parse --short HEAD)
 ts=$(date +%s); for f in "$v1" "$v2" "$prf"; do [ -e "$f" ] && mv "$f" "$f.stale-$ts"; done
-lane() { herdr agent get "$1" 2>/dev/null | grep -q agent_status; }
-busy() { herdr agent get "$1" 2>/dev/null | grep -qE '"agent_status":"(working|unknown)"'; }
+. "$ORCH_SKILL_DIR/mux.sh"
+lane() { lane_exists "$1"; }
+busy() { case "$(lane_status "$1")" in working|unknown) true ;; *) lane_working "$1" ;; esac; }
 lane "$LP-$stem$T-rev" && { echo "CHAIN FAIL $stem: lane $LP-$stem$T-rev already exists; use a new stem"; exit 1; }
 # subst <template> <verdict> <verdicts>: fill the {{TOKENS}}; fail if any remain.
 subst() {
@@ -50,7 +51,7 @@ await() { until [ -s "$2" ] || ! busy "$1"; do "$ORCH_SKILL_DIR/wait-lanes.sh" "
 head_of() { head -3 "$1" 2>/dev/null | tr '\n' ' ' | cut -c1-200; }
 passed() { [ "$(head -1 "$1" 2>/dev/null | tr -d '[:space:]')" = PASS ]; }
 await "$LP-$stem$T-rev" "$v1"
-if [ ! -s "$v1" ] && herdr agent get "$LP-$stem$T-rev" 2>/dev/null | grep -q '"agent_status":"blocked"'; then
+if [ ! -s "$v1" ] && [ "$(lane_status "$LP-$stem$T-rev")" = blocked ]; then
   echo "CHAIN FAIL $stem: review lane blocked on an interactive prompt"; exit 1; fi
 passed "$v1" || { echo "CHAIN FAIL $stem: ${v1##*/} $(head_of "$v1")"; exit 1; }
 echo "$stem review 1: PASS"
