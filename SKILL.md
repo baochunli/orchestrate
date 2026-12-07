@@ -313,6 +313,10 @@ only if you put it on the roster and paste the swarm section into its brief. A l
   screenshots (recapture from a fresh build; commit nothing if byte-identical).
 - Real-reason refusals, naming and copy rules come from the project config.
 - Report outcomes faithfully: say when a test was not run, when a reviewer was blocked, when you missed something.
+- **Machine load.** Parallelize investigation, edits, and targeted tests. Assign one agent to run the full build,
+  typecheck, and test suite after the edits are ready. Run those checks one at a time. Many agents may run at once;
+  what must not pile up is heavy Node work (builds, typechecks, test runs). Lanes run only targeted tests, stagger
+  lanes that will test, and check `uptime` load before launching more.
 
 ## 8. Logging and summaries
 
@@ -342,6 +346,11 @@ Never deploy, never stash, never pkill, never touch forbidden resources from the
 ```
 
 ## 10. Lessons (failures seen in practice, and the fix)
+
+- **Twenty agents at once kernel-panicked the machine** — fifteen localization lanes, four audits and reviewers ran
+  together, each building, typechecking and testing on its own. Parallelize investigation, edits, and targeted tests;
+  one agent runs the full build, typecheck, and test suite after the edits are ready, one check at a time; agents
+  may be many, but heavy Node work must not run in parallel (§7).
 
 - **A page-load recovery script took the whole site down** — it passed unit tests and review, but in real Chrome the
   router re-ran the inline head script, and every page reloaded itself after 30 s and then showed an error. Verify
