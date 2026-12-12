@@ -56,6 +56,9 @@ if [ "$MUX" = rex ]; then
     done
     echo "launch $name attempt $attempt did not start; retrying" >&2
     lane_close "$name"; sleep 5
+    # Never retry while the earlier tab still runs: a failed close plus a retry leaves duplicate agents on one worktree.
+    _rex_alive "$blk" && { echo "LAUNCH FAIL $name: could not close the unstarted tab $blk (still running); not retrying" >&2
+      echo "LAUNCH FAIL $name (tab $blk left running)" >> "$ORCH_PIPES/launch-failures.out"; exit 1; }
   done
   echo "LAUNCH FAIL $name" >&2; echo "LAUNCH FAIL $name" >> "$ORCH_PIPES/launch-failures.out"; exit 1
 fi

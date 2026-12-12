@@ -26,10 +26,12 @@ orch_mux() {
 }
 
 # --- Rex helpers -------------------------------------------------------------------------------------------------
+# Every block-scoped rex command passes -s <block>: a full block ID names its session, and without -s rex looks only in
+# the caller's own session, so a lane tab in ORCH_REX_SESSION (or any other session) reads as "not found".
 _rex_reg() { echo "$ORCH_RUN/lanes/$1"; }
 _rex_field() { [ -f "$(_rex_reg "$1")" ] && cut -f"$2" "$(_rex_reg "$1")"; }
 _rex_block() { case "$1" in block:*) echo "$1" ;; *) _rex_field "$1" 1 ;; esac; }
-_rex_alive() { [ -n "$1" ] && rex block call -b "$1" process >/dev/null 2>&1; }
+_rex_alive() { [ -n "$1" ] && rex block call -s "$1" -b "$1" process >/dev/null 2>&1; }
 _rex_session() {
   if [ -n "${ORCH_REX_SESSION:-}" ]; then echo "$ORCH_REX_SESSION"; return; fi
   if [ -n "${REX_BLOCK:-}" ] && _rex_alive "$REX_BLOCK"; then echo "$REX_BLOCK"; return; fi
@@ -42,7 +44,7 @@ for s in d:
   [ -n "$sid" ] || sid=$(rex new "$label" --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')
   echo "$sid"
 }
-_rex_tail() { rex capture -b "$1" --trim 2>/dev/null | tail -n "${2:-25}"; }
+_rex_tail() { rex capture -s "$1" -b "$1" --trim 2>/dev/null | tail -n "${2:-25}"; }
 
 # --- Lane API ----------------------------------------------------------------------------------------------------
 # lane_spawn <name> <dir> <kind> <cmd...>: open the lane's terminal running <cmd> (Rex only; herdr uses agent start).
@@ -51,7 +53,7 @@ lane_spawn() {
   local out blk sid
   out=$(rex window new -s "$(_rex_session)" "$name" -c "$dir" --focus=false --json -- "$@") || return 1
   blk=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["block_ids"][0])') || return 1
-  sid=$(rex block inspect "$blk" --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')
+  sid=$(rex block inspect -s "$blk" "$blk" --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')
   mkdir -p "$ORCH_RUN/lanes"; printf '%s\t%s\t%s\t%s\n' "$blk" "$sid" "$kind" "$dir" > "$(_rex_reg "$name")"
   echo "$blk"
 }
@@ -94,9 +96,9 @@ lane_prompt() {
   case "$(orch_mux)" in
     rex)
       local b s; b=$(_rex_block "$1"); _rex_alive "$b" || return 1
-      s=$(_rex_field "$1" 2); [ -n "$s" ] || s=$(rex block inspect "$b" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')
+      s=$(_rex_field "$1" 2); [ -n "$s" ] || s=$(rex block inspect -s "$b" "$b" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')
       python3 -c 'import json,sys; print(json.dumps({"block_id":sys.argv[1],"event":{"type":"paste","payload":{"text":sys.argv[2]}}}))' "$b" "$2" \
-        | rex api call -s "$s" block.event - >/dev/null && sleep 1 && rex send-key -b "$b" enter ;;
+        | rex api call -s "$s" block.event - >/dev/null && sleep 1 && rex send-key -s "$b" -b "$b" enter ;;
     *) herdr agent prompt "$1" "$2" ;;
   esac
 }
@@ -104,7 +106,7 @@ lane_prompt() {
 # lane_key <name> <key>: press one key (e.g. enter, shift+left). Never Escape a working agent.
 lane_key() {
   case "$(orch_mux)" in
-    rex) rex send-key -b "$(_rex_block "$1")" "$2" ;;
+    rex) local b; b=$(_rex_block "$1"); rex send-key -s "$b" -b "$b" "$2" ;;
     *) herdr pane send-keys "$1" "$2" ;;
   esac
 }
@@ -113,7 +115,7 @@ lane_key() {
 lane_close() {
   case "$(orch_mux)" in
     rex) local b s; b=$(_rex_block "$1"); s=$(_rex_field "$1" 2)
-         if _rex_alive "$b"; then [ -n "$s" ] || s=$(rex block inspect "$b" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')
+         if _rex_alive "$b"; then [ -n "$s" ] || s=$(rex block inspect -s "$b" "$b" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')
            rex api call -s "$s" block.close "{\"block_id\":\"$b\"}" >/dev/null 2>&1; fi
          rm -f "$(_rex_reg "$1")" ;;
     *) herdr workspace close "${1%%:*}" >/dev/null 2>&1 ;;

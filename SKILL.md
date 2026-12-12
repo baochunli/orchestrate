@@ -218,10 +218,10 @@ plan → worktree → builder → report → review (verdict) → [fix → delta
     them: fix the flags and relaunch.
   - Rex has no agent status, so a Rex lane's status comes from its screen: `working` while the footer shows "esc to
     interrupt" / "esc to cancel" (`ORCH_WORKING_RE`), `blocked` on a question or approval prompt
-    (`ORCH_QUESTION_RE`), `done` once the tab closed, else `idle`. Read a lane with `rex capture -b <block> --trim`
+    (`ORCH_QUESTION_RE`), `done` once the tab closed, else `idle`. Read a lane with `rex capture -s <block> -b <block> --trim` (always pass `-s <block>`: without it rex searches only the caller's session, so a lane in another session reads as "not found", and a launch retry then leaves the earlier tab running)
     (block in `$ORCH_RUN/lanes/<lane>`); `watch-pane.sh <lane>` takes the lane name.
   - The herdr notes below (`herdr agent prompt`, `pane send-keys`, `pane read`) apply to herdr lanes; for Rex lanes
-    use `lane_prompt` / `lane_key` from `mux.sh`, or `rex send` + `rex send-key -b <block> enter`.
+    use `lane_prompt` / `lane_key` from `mux.sh`, or `rex send -s <block> -b <block>` + `rex send-key -s <block> -b <block> enter`.
   - The tests (`tests/*.sh`) pin `ORCH_MUX=herdr` because they use a fake herdr.
 - `MODEL=<model> KIND=<muse|codex> $S/launch.sh <lane> <worktree> <effort> "<prompt>"` starts ONE lane and stops.
   `pipeline.sh` (build, review, PR text, merge) and `review-chain.sh` chain lanes; `wait-lanes.sh <lane>...` waits on
