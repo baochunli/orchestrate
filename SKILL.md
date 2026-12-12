@@ -303,6 +303,16 @@ only if you put it on the roster and paste the swarm section into its brief. A l
 - When a reviewer or builder raises a policy question, do not let it guess: it goes to the list.
 - **UI decisions**: when a layout choice is the user's, make a quick static mockup and show it (for example in a
   browser tab beside the terminal) before building; the approved mockup becomes the lane's spec, saved in `$ORCH_PLANS`.
+- **Showing screenshots, galleries and mockups.** Open them for the user; don't just print a path. Under Rex
+  (`$REX_BLOCK` is set), the orchestrator has no TTY, so open `terminal-browser` (a real browser inside the terminal)
+  in a new Rex block to the right of your own:
+  `rex split -b "$REX_BLOCK" --split=right --focus=false -- terminal-browser open <file.html|url>`.
+  It accepts a local HTML file (relative image links work), a URL or `localhost:<port>`.
+  - Later pages go into the same browser as new tabs: `terminal-browser new-tab <file|url>`, or with
+    `--browser <key>` when several browsers are open (find the key with `terminal-browser ls`).
+  - Close the block when the user has approved.
+  - `terminal-browser action` drives the open tab (snapshot, click, eval); load the terminal-browser skill for details.
+  - Herdr's own `browser open` is for Herdr sessions only.
 - **Fix bugs; don't add complexity.** During testing and stabilization the main job is fixing bugs with the smallest
   change that fixes the observed problem — nothing adjacent, no redesign, no feature built on top of a bug report.
   If a "proper" fix needs new machinery, offer the minimal fix and ask. Review findings outside the bug's scope become
