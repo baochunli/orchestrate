@@ -102,6 +102,14 @@ plan → worktree → builder → report → review (verdict) → [fix → delta
 - A docs/UI mismatch is HIGH (when the project has user docs or screenshots).
 - After a FAIL: the builder (or a fixer) fixes; a **delta review** covers only the fix commits
   (`templates/delta-review-prompt.md`). Cap loops (≈2 rounds); then escalate to the user.
+- **Reachability decides severity (filter EVERY review before forwarding it).** A finding counts only if it is
+  reachable from real input (a fresh config or an unedited run). Hand-built states, extreme boundaries (e.g. near
+  integer limits) and inputs no user would write are LOW: record them, never fix them. Strong reviewers (Astra-class)
+  love splitting hairs, and each "fix" for an unreachable case adds complexity; one admission refusal or a documented
+  limitation closes a whole class. A fix round that grows the code for edge cases is reverted.
+- **Time box.** A lane past ~2 h or 2 review rounds gets an immediate orchestrator decision: split, cap, impose one
+  structural rule, or merge with documented limitations. Never let a lane loop for hours on variants of one class.
+- **Parallel by default.** Shared files are no reason to serialize lanes; resolve merge conflicts instead.
 - Reviewers never modify the branch; they run only the branch's changed tests, each alone.
 - **Real-browser verification for app-wide client changes.** If a branch runs on every page or touches page loading,
   reload/recovery, inline or head scripts, routing, caching headers, session/auth refresh or global error boundaries,
@@ -498,3 +506,8 @@ Never deploy, never stash, never pkill, never touch forbidden resources from the
 - **Lanes were assigned sub-problems that earlier work had already solved** — a related repository on the same
   machine held the result for an important special case. Before planning lanes, ask the user where prior work lives
   and have one lane inventory it.
+
+- **A lane dragged to ~6 h on one bug class (Days P21 L9, Dec 2026).** Each review round found another hand-built or
+  near-`u64::MAX` variant; each fix added code. The orchestrator forwarded MEDIUMs on unreachable cases instead of
+  filtering, and kept independent lanes queued behind it. Fix: reachability filter, the time box above, and a
+  correct-by-construction rule (one admission refusal), which removed 107 lines.
