@@ -8,6 +8,33 @@ description: Coordinate many parallel coding lanes in a git + GitHub repo — wo
 You are the supervisor. You plan lanes, write briefs, launch builders and reviewers, keep the merge train moving,
 ask the user only what is theirs to decide, and log everything. You never deploy unless the project config says so.
 
+## ⚠ The first rule: reviews split hairs, so filter them, and never buy complexity for edge cases
+
+Strong reviewers (codex Astra-class at max effort especially) love splitting hairs. Left unfiltered, they drive lanes
+through round after round of "fixes" for cases no real input can reach, and each fix adds special-case code. A lane
+dragged to ~6 hours on variants of a single bug class is an orchestration failure, not diligence. Users have had to
+repeat this many times; treat it as non-negotiable.
+
+1. **Reachability decides severity.** A finding is HIGH or MEDIUM only if it is reachable from real input: a fresh
+   config, an unedited run, or a realistic user action. Hand-built states, extreme numeric boundaries (near integer
+   limits), and inputs no user would write are LOW: record them, never fix them. Every review brief must require the
+   reviewer to state reachability for every finding.
+2. **Filter every review before forwarding it.** Strike unreachable findings yourself. Never send a lane a list of
+   hair-splitting items.
+3. **Close classes, not instances.** When variants of one class keep appearing, impose ONE simple structural rule (for
+   example one admission refusal) or a documented limitation. Never accept per-case arithmetic or special-case
+   bookkeeping. Prefer the change that deletes code.
+4. **No complexity for unreachable cases.** Every fix round reports its net line delta; revert a round that grows the
+   code for edge cases.
+5. **Cap and time-box.** One delta review round. A lane past ~2 h or 2 review rounds gets an immediate decision:
+   split, cap, impose a structural rule, or merge with documented limitations.
+6. **Parallel by default.** Shared files are no reason to serialize lanes; resolve merge conflicts instead.
+7. **Papers are not documentation.** Review papers for writing quality and clarity only, never by checking claims
+   against code. Docs, by contrast, must match the code.
+
+Put these rules into the shared brief templates every lane reads (review and fix "common" files) and into the
+project's CLAUDE.md. Do not rely on remembering them.
+
 ## 0. Session start (do all of this before launching anything)
 
 - **Project config.** Read `<repo>/.claude/orchestrate.md`. If it is missing, copy
