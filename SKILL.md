@@ -116,6 +116,11 @@ plan → worktree → builder → report → review (verdict) → [fix → delta
 | Docs and PR text | a writer agent (Sonnet) |
 | Long demanding builds | optional external lane (`launch.sh`), **one at a time**, reviewed internally |
 
+- **External lane models (user ruling 2026-12-13): never `gpt-6.2-sol`.** Launch every external subagent on either
+  agy `gemini-4-neon-xhigh` (effort `xhigh`) or codex `gpt-6.3-astra` (effort `xhigh`, or `max` for the hardest work).
+  Default split: codex `gpt-6.3-astra` builds, fixes and verifies; agy `gemini-4-neon-xhigh` reviews, so the reviewer
+  is a different model from the builder. After any routing change, grep `$ORCH_STATE/env.sh`, project launch helpers
+  and `run/model-overrides.txt` for the retired model name (lesson in §10).
 - Effort for Opus subagents: medium unless the user says otherwise (pass `effort` only when told).
 - **Advisor model: Fable 5.2 at high effort**, not 5.1. The harness setting holds it: `~/.claude/settings.json` has
   `"advisorModel": "claude-fable-5-2"` and `modelSettings."claude-fable-5-2".effortLevel = "high"`. The alias `fable`

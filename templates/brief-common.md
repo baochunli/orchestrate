@@ -15,6 +15,10 @@ Read the project config first: `<repo>/.claude/orchestrate.md`. It wins over any
 - **Docs and UI change together.** If the change is user-visible, update `<docs paths>` in the same branch. If a
   screenshot shows the change: merge the latest default branch first, rebuild fresh, recapture only affected scenes
   (`<capture command>`), and look at every recaptured image. UI uses `<component library>`.
+- **No complexity for edge cases.** Fix what real input reaches (a fresh config, an unedited run, a realistic user
+  action). Unreachable cases (hand-built states, extreme numeric boundaries) get a documented limitation, not code.
+  Close a class of bugs with one structural rule, never per-case bookkeeping; prefer the change that deletes code.
+  Every fix round reports its net line delta.
 - **Gates** (once, on the final commit): `<gate commands>`.
 - **Never:** `<forbidden actions, e.g. git stash, pkill, real env files, the real DB port, deploys>`.
 - **Commits:** past tense; end with `<attribution trailer>`. Push to `origin <branch>` only; never open, edit, mark ready or merge a pull request (no `gh pr` commands; the merge queue owns PRs).

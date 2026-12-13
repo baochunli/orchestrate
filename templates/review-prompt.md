@@ -8,6 +8,9 @@ Check:
 - changed existing tests are justified by the brief, not hiding a behavior change.
 
 Fail only on HIGH issues or regressions; list MEDIUM and lower as follow-ups.
+Reachability decides severity: for EVERY finding, state how real input reaches it (a fresh config, an unedited run, or
+a realistic user action). Hand-built states, extreme numeric boundaries and inputs no user would write are LOW at most:
+record them, never ask for a fix. Do not split hairs; prefer findings whose fix deletes code.
 Test budget: run only the branch's changed or new test files, each alone, plus any existing tests the change affects.
 Integration: throwaway DB per the project config (CI's time zone, never the real port), stopped afterwards.
 If a permission check blocks you, note it and don't work around it. Never stash or pkill. Do not modify the branch.
