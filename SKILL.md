@@ -35,6 +35,20 @@ repeat this many times; treat it as non-negotiable.
 Put these rules into the shared brief templates every lane reads (review and fix "common" files) and into the
 project's CLAUDE.md. Do not rely on remembering them.
 
+## ⚠ The second rule: nothing in flight goes unwatched
+
+Whenever ANYTHING is in flight (a lane, a review, a remote or detached campaign, a background job), a recurring
+check must exist: the §9 prompt in `CronCreate`. Run `CronList` at the start of every session, every resume, AND
+every turn after the conversation was compacted or summarized. Compaction is a resume: watchers and waits from
+before it are gone or stale. If no check exists, create it before doing anything else.
+
+- **Read every lane's screen** (`lane_read`) on every check. An `idle` lane may be waiting on a question; answer
+  routine questions by the lane's own recommendation, and escalate only design questions to the user.
+- **End-line waits never replace the check.** They cannot see a pending question, and a sentence that merely
+  mentions the end line fools a substring grep (use `grep -x`).
+- **Remote and detached campaigns count as in flight:** tail their progress files on every check.
+- **Report briefly on every check.** Delete the check only when nothing is in flight.
+
 ## 0. Session start (do all of this before launching anything)
 
 - **Project config.** Read `<repo>/.claude/orchestrate.md`. If it is missing, copy
@@ -403,7 +417,7 @@ only if you put it on the roster and paste the swarm section into its brief. A l
 ```
 10-minute check + SHORT REPORT TO THE USER. Ground truth only; never rely on watchers or waiter loops. State dir: $ORCH_STATE (see ~/.claude/skills/orchestrate/SKILL.md).
 (1) git fetch; gh pr list --state open; git log --oneline -8 origin/main; ls $ORCH_RUN/merge-queue/; ps for merge-seq.sh; gh pr checks on open PRs.
-(2) Lanes: every running lane pane (herdr pane read) and every running internal agent's worktree must show progress since the last check and have a watcher; idle / question / unchanged 10+ min → handle now. Scan $ORCH_REPORTS/*.md modified today (external lanes don't notify).
+(2) Lanes: every running lane pane (lane_read / herdr pane read; an idle lane may be WAITING ON A QUESTION: answer it by its recommendation now, or escalate a design question to the user) and every remote/detached campaign's progress file and every running internal agent's worktree must show progress since the last check and have a watcher; idle / question / unchanged 10+ min → handle now. Scan $ORCH_REPORTS/*.md modified today (external lanes don't notify).
 (3) Finished lane → read its report and diff yourself; re-review only if the change is risky (permissions, confidentiality, data/migrations, lifecycle) or large — if unsure, ask the advisor model; otherwise mark it ready.
 (4) BATCH: merge every ready branch into ONE batch branch and queue ONE PR (one CI run) with combined PR text. Never queue small fixes one by one; keep the queue at 1–2 items; branches that finish while a batch is in CI join the next batch.
 (5) Review FAIL → smallest fix only (fix bugs first, simplest design, no hair-splitting); findings outside the bug's scope become follow-ups.
@@ -415,6 +429,10 @@ Never deploy, never stash, never pkill, never touch forbidden resources from the
 ```
 
 ## 10. Lessons (failures seen in practice, and the fix)
+- **A host sat idle for a whole day on an unanswered lane question** (Dec 14, 2026). After a context compaction the
+  orchestrator never re-created the recurring check, and it relied on end-line waits. A detached-campaign lane asked
+  a routine question (whether to drop a bisection pass) and waited about 6 hours unseen. Fix: the second rule.
+  `CronList` after every compaction; every check reads every lane's screen; routine questions are answered at once.
 
 - **Twenty agents at once kernel-panicked the machine** — fifteen localization lanes, four audits and reviewers ran
   together, each building, typechecking and testing on its own. Parallelize investigation, edits, and targeted tests;
