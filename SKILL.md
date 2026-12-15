@@ -195,8 +195,16 @@ plan → worktree → builder → report → review (verdict) → [fix → delta
     current main into the lane ("Merged current main into the <branch> branch."; conflict → `<wt> TRAIN rc=3` +
     `CONFLICT` + files, removed from the queue), optional local gates, push, create/update the PR from
     `pr/<stem>.txt` — the single CI run — wait for **every check on the exact pushed commit** (`ci-wait.sh`),
-    `gh pr merge --match-head-commit`, delete worktree + branch. Lines are the classic train's (`<wt> gates: ...`,
+    `gh pr merge --squash --match-head-commit` (method from `ORCH_MERGE_METHOD`, default `squash`), delete worktree +
+    branch (`ORCH_KEEP_BRANCHES=1` keeps the branch). Lines are the classic train's (`<wt> gates: ...`,
     URL, `waiting for GitHub CI`, `GitHub CI passed`, `merged`, main commit line).
+  - **Squash merges (the default; user rule, Dec 15, 2026).** Every PR lands on main as one squash commit. Lane commits
+    are then not ancestors of main, so: (1) a lane that keeps working on the same branch after its PR merged first
+    merges current main in (identical content merges cleanly) so its next PR shows only new work, and never rebases;
+    (2) evidence that cites lane commit hashes stays reachable through GitHub's `refs/pull/<n>/head`, or set
+    `ORCH_KEEP_BRANCHES=1`; (3) "is it merged?" checks ask GitHub (`gh pr view --json state`) or test against the
+    merged PR head, never `git merge-base --is-ancestor <lane commit> main`. Write the PR title as the squash commit's
+    subject: it becomes main's one-line history.
   - **CI red:** `MERGE FAIL CI: ...` + `<wt> moved to the end of the merge queue (position N)`; the next item goes.
     At its next turn: new commits on the branch (pushed or committed in the worktree) → a fresh attempt; unchanged →
     one rerun (merge main again; if the commit is identical, `gh run rerun --failed`, printed as `rerunning the

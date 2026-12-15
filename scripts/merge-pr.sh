@@ -2,7 +2,8 @@
 # usage: merge-pr.sh <stem> <branch> <prfile-stem> "<gates text>"
 # Pushes the lane, creates or updates its PR from $ORCH_PR/<prfile-stem>.txt (line 1 = title, line 3+ = body,
 # "[GATES]" replaced by the gates text), waits for every check on the EXACT pushed commit (ORCH_CI_GATE=on), merges
-# with --match-head-commit (CI wait: ci-wait.sh), then removes the worktree and branch. Prints "MERGE FAIL ..." and leaves the PR open on failure.
+# with --match-head-commit using $ORCH_MERGE_METHOD (default squash; CI wait: ci-wait.sh), then removes the worktree
+# and branch (ORCH_KEEP_BRANCHES=1 keeps the branch, for projects whose evidence cites lane commit hashes). Prints "MERGE FAIL ..." and leaves the PR open on failure.
 # Exit 4 + "HEAD MOVED: ..." (from ci-wait.sh): the PR head changed while waiting; not a CI failure, the PR stays open.
 # ORCH_TURN_LABEL set (label-gated CI): records the commit's existing workflow runs before the push, then removes the
 # label if a crashed turn left it and adds it, so the "labeled" event starts the one full run even when the push was a
@@ -49,11 +50,12 @@ if [ -n "${ORCH_TURN_LABEL:-}" ]; then
 fi
 sleep "${ORCH_CI_SLEEP:-10}"
 "$ORCH_SKILL_DIR/ci-wait.sh" "$URL" "$H" || exit $?   # rc 4 = "HEAD MOVED" (not a CI failure)
-gh pr merge "$URL" --merge --match-head-commit "$H" || true
+gh pr merge "$URL" "--$ORCH_MERGE_METHOD" --match-head-commit "$H" || true
 for _ in 1 2 3 4 5 6; do [ "$(gh pr view "$URL" --json state -q .state)" = MERGED ] && break; sleep "${ORCH_CI_SLEEP:-10}"; done
 [ "$(gh pr view "$URL" --json state -q .state)" = MERGED ] || { echo "MERGE FAIL: $URL not merged"; exit 1; }; echo merged
 [ -n "${ORCH_POST_MERGE:-}" ] && (nohup bash -c "$ORCH_POST_MERGE" _ "$wt" "$br" "$3" >/dev/null 2>&1 &)
 cd "$ORCH_REPO"; git fetch -q "$ORCH_REMOTE" "$ORCH_MAIN" && git merge -q --ff-only "$ORCH_REMOTE/$ORCH_MAIN" || echo "note: main checkout not fast-forwarded"
-(nohup "$ORCH_SKILL_DIR/cleanup-merged.sh" "$wt" "$3" >/dev/null 2>&1 &)
-git worktree remove --force "$wt"; git branch -D "$br" >/dev/null; git push -q "$ORCH_REMOTE" --delete "$br" 2>/dev/null || true
+(nohup "$ORCH_SKILL_DIR/cleanup-merged.sh" "$wt" "$3" "$H" >/dev/null 2>&1 &)
+git worktree remove --force "$wt"
+[ "${ORCH_KEEP_BRANCHES:-0}" = 1 ] || { git branch -D "$br" >/dev/null; git push -q "$ORCH_REMOTE" --delete "$br" 2>/dev/null || true; }
 git log --oneline -1 | cat

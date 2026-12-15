@@ -39,6 +39,7 @@ mkdir -p "$ORCH_BRIEFS" "$ORCH_REPORTS" "$ORCH_REVIEWS" "$ORCH_PR" "$ORCH_PIPES"
 ORCH_WT_PREFIX=${ORCH_WT_PREFIX:-$ORCH_REPO-}
 ORCH_REMOTE=${ORCH_REMOTE:-origin}
 ORCH_MAIN=${ORCH_MAIN:-main}
+ORCH_MERGE_METHOD=${ORCH_MERGE_METHOD:-squash}           # squash (default) | merge | rebase: how PRs land on main
 ORCH_CI_GATE=${ORCH_CI_GATE:-on}
 ORCH_GATES_TEXT=${ORCH_GATES_TEXT:-"full suite in PR CI"}
 ORCH_POLL=${ORCH_POLL:-30}
