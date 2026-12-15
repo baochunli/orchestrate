@@ -199,8 +199,10 @@ plan → worktree → builder → report → review (verdict) → [fix → delta
     branch (`ORCH_KEEP_BRANCHES=1` keeps the branch). Lines are the classic train's (`<wt> gates: ...`,
     URL, `waiting for GitHub CI`, `GitHub CI passed`, `merged`, main commit line).
   - **Squash merges (the default; user rule, Dec 15, 2026).** Every PR lands on main as one squash commit. Lane commits
-    are then not ancestors of main, so: (1) a lane that keeps working on the same branch after its PR merged first
-    merges current main in (identical content merges cleanly) so its next PR shows only new work, and never rebases;
+    are then not ancestors of main, so: (1) a lane that keeps working after its PR merged puts only its NEW commits on a fresh branch from
+    current main (`git cherry-pick`; main already holds the earlier content, so each pick applies exactly). Do not
+    merge main into the old stacked branch: a later commit that changes a file an earlier squashed commit added
+    raises an add/add conflict. Stacked milestone PRs ship the same way, one cherry-pick per PR;
     (2) evidence that cites lane commit hashes stays reachable through GitHub's `refs/pull/<n>/head`, or set
     `ORCH_KEEP_BRANCHES=1`; (3) "is it merged?" checks ask GitHub (`gh pr view --json state`) or test against the
     merged PR head, never `git merge-base --is-ancestor <lane commit> main`. Write the PR title as the squash commit's
